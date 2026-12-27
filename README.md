@@ -2,7 +2,9 @@ docker-hub/
 │
 ├── .github/
 │   └── workflows/
-│       └── build.yml                  # 统一构建工作流，自动发现项目
+│       └── project-a.yml                  # 统一构建工作流，自动发现项目
+│       └── project-b.yml                  # 统一构建工作流，自动发现项目
+│       └── project-c.yml                  # 统一构建工作流，自动发现项目
 │
 ├── project-a/
 │   ├── project.yml                    # A 项目构建配置
