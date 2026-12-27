@@ -1,35 +1,47 @@
-在目录树后面补上 GHCR Packages 镜像对应说明即可（按你的要求用 `project-a`、`project-b` 举例）：
+# docker-hub
+
+多项目合集仓库，各子项目独立维护构建配置与 GitHub Actions 工作流，推送镜像至 GitHub Container Registry (GHCR)。
+
+## Packages 镜像对应说明
+
+<!-- PACKAGES:START -->
+| 目录 / 项目 | GHCR 包名 | 最近构建 / Tag | 最近 Digest | 更新时间 (UTC) |
+| :--- | :--- | :--- | :--- | :--- |
+<!-- PACKAGES:END -->
+
+- 上表由 `sync-readme.yml` 根据各子项目的构建上报自动维护，反映最近一次成功构建，不等同于 GHCR 后台的全量包列表。
+- GHCR 包名按小写平级维护，不在仓库名下再套子路径。
+
+## 目录结构
 
 ```text
 docker-hub/
 ├── .github/
+│   ├── actions/
+│   │   └── report/
+│   │       └── action.yml          # 公共上报逻辑
 │   └── workflows/
-│       ├── project-a.yml      # 项目 A 构建工作流
-│       ├── project-b.yml      # 项目 B 构建工作流
-│       └── project-c.yml      # 项目 C 构建工作流
-├── project-a/
-│   ├── project.yml            # A 项目构建配置
-│   └── Dockerfile             # A 项目 Docker 构建文件
-├── project-b/
-│   ├── project.yml            # B 项目构建配置
-│   └── Dockerfile             # B 项目 Docker 构建文件
-├── project-c/
-│   ├── project.yml            # C 项目构建配置
-│   └── Dockerfile             # C 项目 Docker 构建文件
-├── scripts/
-│   ├── discover.sh            # 自动发现项目
-│   └── build.sh               # 执行项目构建
-├── README.md                  # 项目总说明及项目清单
-└── LICENSE                    # 项目许可证（可选）
+│       ├── workjilu.yml
+│       ├── render-songloft.yml
+│       ├── project-c.yml.example   # 新项目模板(不会运行)
+│       └── sync-readme.yml
+├── packages-meta/                  # 自动生成
+│   ├── workjilu.json
+│   └── render-songloft.json
+├── workjilu/
+│   ├── web/
+│   └── server/
+├── render-Songloft/
+│   ├── versions.env
+│   └── Dockerfile
+├── project-c/                      # 示例:新项目
+│   └── Dockerfile
+└── README.md
 ```
 
-### Packages 镜像对应说明
+## 新增项目
 
-当前仓库在 GitHub Packages (GHCR) 下的镜像包对应关系（示例以 `project-a`、`project-b` 代替）：
+1. 新建项目目录,例如 `project-c/`,放入 Dockerfile。
+2. 把 `project-c.yml.example` 复制为 `project-c.yml`,替换其中的项目名。
 
-| 目录 / 项目 | GHCR 包名 | 拉取示例 |
-| :--- | :--- | :--- |
-| `project-a/` | `project-a` | `ghcr.io/<owner>/project-a:latest` |
-| `project-b/` | `project-b` | `ghcr.io/<owner>/project-b:latest` |
-
-* 说明：GHCR 包名按小写平级维护，不会在仓库名下再套一层子路径。
+工作流文件名必须是目录名的小写,包名和目录会据此自动识别。
