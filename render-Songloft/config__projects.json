@@ -1,0 +1,45 @@
+{
+  "_说明": "Render 版配置。JSON 不能写注释,所以用 _ 开头的字段当说明,程序会忽略它们。完整的字段说明和“怎么添加项目 C”见 README.md。",
+  "listenDefault": "10000",
+  "restoreRetries": 5,
+  "restoreRetryDelaySeconds": 5,
+  "startTimeoutSeconds": 90,
+  "projects": [
+    {
+      "name": "songloft",
+      "enabled": true,
+      "port": 14580,
+      "route": "/music",
+      "requireEnv": { "ADMIN_PASSWORD": 8 },
+      "args": ["-port", "14580"],
+      "env": { "LISTEN_PORT": "14580", "BASE_PATH": "/music", "GOGC": "50" },
+      "dirs": ["data", "music"],
+      "databases": ["data/songloft.db"]
+    },
+    {
+      "name": "slash",
+      "enabled": true,
+      "port": 14610,
+      "route": "=/",
+      "routes": ["/assets/", "/logo.svg", "/s/", "/c/", "/api", "/auth", "/shortcuts", "/collections", "/shortcut/", "/setting/", "~/slash.api.v1."],
+      "envPrefix": "",
+      "args": ["--mode", "prod", "--addr", "127.0.0.1", "--port", "14610", "--data", "${DATA}/slash"],
+      "env": { "GOGC": "50" },
+      "databases": ["slash_prod.db"]
+    },
+    {
+      "_说明": "项目 C 的示例(enabled 为 false,不会启动)。要启用:按 README 的“增加项目 C”改 Dockerfile 和 versions.env,再把这里的 enabled 改成 true 并按实际情况修改各项。",
+      "name": "project-c",
+      "enabled": false,
+      "port": 14620,
+      "route": "/c-app",
+      "stripPrefix": false,
+      "routes": [],
+      "requireEnv": { "PROJECTC_DATABASE_URL": 10 },
+      "args": [],
+      "env": { "PORT": "14620" },
+      "dirs": [],
+      "databases": []
+    }
+  ]
+}
