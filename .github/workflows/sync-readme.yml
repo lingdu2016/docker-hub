@@ -23,7 +23,7 @@ jobs:
       - name: Sync README and clean metadata
         run: |
           cat > /tmp/sync.py <<'PY'
-          import json, re
+          import json, os, re
           from pathlib import Path
 
           START, END = "<!-- PACKAGES:START -->", "<!-- PACKAGES:END -->"
@@ -45,21 +45,30 @@ jobs:
                   continue
               items[d["package"]] = d
 
-          # 表格中已有的项目保持原顺序,新项目排到最后
-          old = re.findall(r"^\|[^|]*\|\s*`([^`]+)`\s*\|", match.group(0), re.M)
+          # 已列出的项目保持原顺序(兼容旧表格),新项目排到最后
+          old = []
+          for line in match.group(0).splitlines():
+              m = re.match(r"\|[^|]*\|\s*`([^`]+)`", line) or re.search(r"ghcr\.io/[^/\s]+/([^:@\s<]+)", line)
+              if m:
+                  old.append(m.group(1))
           order = [n for n in dict.fromkeys(old) if n in items]
           order += [n for n in items if n not in order]
 
+          owner = os.environ.get("GITHUB_REPOSITORY_OWNER", "lingdu2016").lower()
           rows = [
-              "| 目录 / 项目 | GHCR 包名 | 最近构建 / Tag | 最近 Digest | 更新时间 (UTC) |",
-              "| :--- | :--- | :--- | :--- | :--- |",
+              "| 项目&nbsp;project&nbsp;name" + "&nbsp;" * 6 + " | 镜像地址&nbsp;image | 更新日期 |",
+              "| :--- | :--- | :--- |",
           ]
           for name in order:
               d = items[name]
-              rows.append(
-                  f"| `{d['project_dir']}` | `{d['package']}` | `{d.get('tag') or '-'}` "
-                  f"| `{d.get('digest') or '-'}` | {d.get('updated_at') or '-'} |"
-              )
+              image = f"ghcr.io/{owner}/{name}:{d.get('tag') or 'latest'}"
+              if d.get("digest"):
+                  # <wbr> 只允许网页在此换行,复制时不会带换行符
+                  image += f"@<wbr>{d['digest']}"
+              # U+2011 是不换行连字符,让项目名和日期保持一行
+              title = name.replace("-", "\u2011")
+              date = (d.get("updated_at") or "-")[:10].replace("-", "\u2011")
+              rows.append(f"| **{title}** | <code>{image}</code> | {date} |")
 
           block = START + "\n" + "\n".join(rows) + "\n" + END
           readme.write_text(pattern.sub(lambda m: block, content, count=1), encoding="utf-8")
