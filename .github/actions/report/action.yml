@@ -1,0 +1,64 @@
+name: report
+description: 按工作流文件名上报镜像信息,并触发 README 汇总
+
+inputs:
+  digest:
+    description: 镜像 digest
+    required: true
+  tag:
+    description: 镜像 tag
+    default: latest
+
+runs:
+  using: composite
+  steps:
+    - name: Report package metadata
+      shell: bash
+      env:
+        IMAGE_TAG: ${{ inputs.tag }}
+        IMAGE_DIGEST: ${{ inputs.digest }}
+      run: |
+        # 工作流文件名即包名,例如 render-songloft.yml -> render-songloft
+        file="${GITHUB_WORKFLOW_REF%@*}"
+        name="$(basename "$file")"
+        name="${name%.*}"
+        name="${name,,}"
+
+        # 忽略大小写查找同名项目目录
+        dir="$(find . -mindepth 1 -maxdepth 1 -type d -iname "$name" -printf '%f\n' | head -n 1)"
+        if [ -z "$dir" ]; then
+          echo "::error::找不到与工作流同名的目录: $name"
+          exit 1
+        fi
+
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+        mkdir -p packages-meta
+        cat > "packages-meta/${name}.json" <<EOF
+        {
+          "project_dir": "${dir}/",
+          "package": "${name}",
+          "tag": "${IMAGE_TAG}",
+          "digest": "${IMAGE_DIGEST}",
+          "updated_at": "$(date -u '+%Y-%m-%d %H:%M:%S')"
+        }
+        EOF
+
+        git add "packages-meta/${name}.json"
+        if git diff --cached --quiet; then exit 0; fi
+        git commit -m "chore(${name}): update package metadata"
+
+        for i in 1 2 3 4 5; do
+          if git pull --rebase origin "${GITHUB_REF_NAME}" && git push; then exit 0; fi
+          git rebase --abort 2>/dev/null || true
+          sleep $((i * 3))
+        done
+        echo "::error::metadata push failed"
+        exit 1
+
+    - name: Trigger README sync
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh workflow run sync-readme.yml --ref "${GITHUB_REF_NAME}"

@@ -9,8 +9,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
+  actions: write
 
 jobs:
   build:
@@ -87,3 +88,7 @@ jobs:
 
       - name: Show image digest
         run: echo "ghcr.io/lingdu2016/workjilu@${{ steps.push.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: ./.github/actions/report
+        with:
+          digest: ${{ steps.push.outputs.digest }}

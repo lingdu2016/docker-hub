@@ -1,0 +1,89 @@
+name: sync-readme
+
+on:
+  workflow_dispatch:        # 供各子项目工作流调用
+  push:
+    branches: [main, master]  # 任何推送都检查,包括删除项目
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-readme-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Sync README and clean metadata
+        run: |
+          cat > /tmp/sync.py <<'PY'
+          import json, re
+          from pathlib import Path
+
+          START, END = "<!-- PACKAGES:START -->", "<!-- PACKAGES:END -->"
+          readme = Path("README.md")
+          content = readme.read_text(encoding="utf-8")
+          pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
+          match = pattern.search(content)
+          if not match:
+              raise SystemExit("Missing PACKAGES markers in README.md")
+
+          # 读取元数据,项目目录已删除的 JSON 一并删除
+          items = {}
+          for fp in sorted(Path("packages-meta").glob("*.json")):
+              d = json.loads(fp.read_text(encoding="utf-8"))
+              folder = d.get("project_dir", "")
+              if folder and not Path(folder).is_dir():
+                  print(f"Remove stale metadata: {fp}")
+                  fp.unlink()
+                  continue
+              items[d["package"]] = d
+
+          # 表格中已有的项目保持原顺序,新项目排到最后
+          old = re.findall(r"^\|[^|]*\|\s*`([^`]+)`\s*\|", match.group(0), re.M)
+          order = [n for n in dict.fromkeys(old) if n in items]
+          order += [n for n in items if n not in order]
+
+          rows = [
+              "| 目录 / 项目 | GHCR 包名 | 最近构建 / Tag | 最近 Digest | 更新时间 (UTC) |",
+              "| :--- | :--- | :--- | :--- | :--- |",
+          ]
+          for name in order:
+              d = items[name]
+              rows.append(
+                  f"| `{d['project_dir']}` | `{d['package']}` | `{d.get('tag') or '-'}` "
+                  f"| `{d.get('digest') or '-'}` | {d.get('updated_at') or '-'} |"
+              )
+
+          block = START + "\n" + "\n".join(rows) + "\n" + END
+          readme.write_text(pattern.sub(lambda m: block, content, count=1), encoding="utf-8")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # 推送被抢先时,基于最新代码重新生成,避免合并冲突
+          for i in 1 2 3 4 5; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            python3 /tmp/sync.py
+            git add -A README.md
+            if [ -d packages-meta ] || git ls-files --error-unmatch packages-meta >/dev/null 2>&1; then
+              git add -A packages-meta
+            fi
+            if git diff --cached --quiet; then
+              echo "No changes"
+              exit 0
+            fi
+            git commit -m "docs: sync packages table [skip ci]"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then exit 0; fi
+            sleep $((i * 3))
+          done
+          echo "::error::push failed"
+          exit 1
