@@ -56,7 +56,7 @@ jobs:
 
           owner = os.environ.get("GITHUB_REPOSITORY_OWNER", "lingdu2016").lower()
           rows = [
-              "| 项目&nbsp;project&nbsp;name" + "&nbsp;" * 6 + " | 镜像地址&nbsp;image | 更新日期 |",
+              "| 项&#8288;目&nbsp;project | 镜&#8288;像&#8288;地&#8288;址&nbsp;image | 更&#8288;新&#8288;日&#8288;期 |",
               "| :--- | :--- | :--- |",
           ]
           for name in order:
