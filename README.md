@@ -7,6 +7,7 @@
 <!-- PACKAGES:START -->
 | 目录 / 项目 | GHCR 包名 | 最近构建 / Tag | 最近 Digest | 更新时间 (UTC) |
 | :--- | :--- | :--- | :--- | :--- |
+| `render-Songloft/` | `render-songloft` | `latest` | `sha256:fa04c1e2e62ee863f3aaf831ae770e8ce1c459fad5772dec9b7cb1b2fc1d6076` | 2026-12-27 06:19:19 |
 <!-- PACKAGES:END -->
 
 - 上表由 `sync-readme.yml` 根据各子项目的构建上报自动维护，反映最近一次成功构建，不等同于 GHCR 后台的全量包列表。
