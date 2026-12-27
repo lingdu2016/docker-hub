@@ -5,7 +5,7 @@
 ## Packages 镜像对应说明
 
 <!-- PACKAGES:START -->
-| 项目&nbsp;project&nbsp;name&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | 镜像地址&nbsp;image | 更新日期 |
+| 项&#8288;目&nbsp;project | 镜&#8288;像&#8288;地&#8288;址&nbsp;image | 更&#8288;新&#8288;日&#8288;期 |
 | :--- | :--- | :--- |
 | **render‑songloft** | <code>ghcr.io/lingdu2016/render-songloft:latest@<wbr>sha256:fa04c1e2e62ee863f3aaf831ae770e8ce1c459fad5772dec9b7cb1b2fc1d6076</code> | 2026‑12‑27 |
 | **workjilu** | <code>ghcr.io/lingdu2016/workjilu:latest@<wbr>sha256:488c01d49b3d4b6fb84d6bf876893d54a5f6752b6f834e124fa55ef997971be9</code> | 2026‑12‑27 |
